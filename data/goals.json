@@ -1,0 +1,57 @@
+{
+ "rows": [
+  {
+   "id": "race10k",
+   "name": "PARK RUN 2026 เชียงราย",
+   "date": "2026-12-20",
+   "distance_km": 10,
+   "target_min": 63,
+   "location": "Singha Park Chiang Rai",
+   "note": "ออกช้า เร่งช่วง กม. 8–10"
+  },
+  {
+   "id": "nakhon2027",
+   "name": "NAKHON CHIANGRAI RUN 2027 วิ่งในสายหมอก",
+   "date": "2027-01-17",
+   "distance_km": 10,
+   "target_min": null,
+   "location": "สวนตุงและโคมนครเชียงราย ➜ สวนสาธารณะหาดนครเชียงราย",
+   "note": ""
+  },
+  {
+   "id": "maesai2027",
+   "name": "Maesai Night Run 2027",
+   "date": "2027-01-23",
+   "distance_km": 10,
+   "target_min": null,
+   "location": "หน้าด่านพรมแดนแม่สาย แห่งที่ 1 อ.แม่สาย จ.เชียงราย",
+   "note": ""
+  },
+  {
+   "id": "half",
+   "name": "ฮาล์ฟมาราธอน",
+   "date": "2027-01-31",
+   "distance_km": 21.0975,
+   "target_min": 145,
+   "note": "จบสบาย ไม่บาดเจ็บ"
+  },
+  {
+   "id": "yrc2027",
+   "name": "YRC City RUN 2027",
+   "date": "2027-02-07",
+   "distance_km": 10,
+   "target_min": null,
+   "location": "โรงเรียนยุพราชวิทยาลัย จ.เชียงใหม่",
+   "note": ""
+  },
+  {
+   "id": "mfu2027",
+   "name": "MFU NIGHT RUN 2027",
+   "date": "2027-02-13",
+   "distance_km": 10,
+   "target_min": null,
+   "location": "มหาวิทยาลัยแม่ฟ้าหลวง จ.เชียงราย",
+   "note": ""
+  }
+ ]
+}

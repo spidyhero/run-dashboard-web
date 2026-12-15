@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Dashboard · 10K → Half Marathon</title>
+<link rel="icon" href="assets/avatar.webp">
+<style>
+:root{--font-anthropic-sans:system-ui,sans-serif;--cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:18px;--cds-font-size-title:28px;--cds-font-weight-medium:600;--cds-radius:12px;--cds-surface-popover:#16151d;--cds-border:#2a2836;--cds-shadow-popover:0 10px 24px rgba(0,0,0,.25);--cds-chart-muted:#b9b6cc;--cds-dur-slow:.3s;--cds-ease-out:cubic-bezier(.2,.8,.2,1);--color-ok:#2f9e44;--color-warn:#e8a400;--color-bad:#e5484d}
+html,body{margin:0;background:#f2f3fb}
+#dash-root{max-width:1180px;margin:0 auto;padding:12px}
+.dash-skeleton{min-height:40px;border-radius:12px;background:linear-gradient(90deg,#eceaf7,#f6f5fc,#eceaf7);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.dash-select{font:inherit;font-size:14px;padding:10px 12px;border-radius:14px;border:1.5px solid transparent;background:#eef0ff;color:#16151d;width:100%}
+.rd-lockbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:linear-gradient(135deg,#ebe7ff,#e3f6ff)}
+.rd-lock-t{flex:1 1 200px;display:flex;flex-direction:column;font-size:12px;color:#6c6a80}
+.rd-lock-t b{font-size:15px;color:#16151d}
+.rd-lock-msg{color:#e5484d;font-weight:600}
+.rd-lockbar input{font:inherit;font-size:14px;padding:10px 12px;border-radius:14px;border:1.5px solid #d9d6ea;min-width:160px;flex:1 1 160px}
+.rd-lockbar .rd-btn{width:auto}
+.rd-unlocked .rd-lockbar{display:none}
+#ci-form,#ci-ok,#ci-bad,#goal-edit{display:none!important}
+</style>
+<script src="vendor/d3.min.js"></script>
+<script src="dash-shim.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+@font-face{font-family:'RDAnuphan';src:url('fonts/anuphan.woff2') format('woff2');font-weight:100 700;font-display:swap}
+.rd{--lav:#6c5cff;--lav2:#9d92ff;--lime:#c6f432;--ink:#16151d;--peach:#ffb35c;--pink:#ff6fae;--mint:#2fd8a4;--sky:#3cc8ff;--sun:#ffd43b;
+ --color-bg:#f5f6ff;--color-panel:#ffffff;--color-fg:#16151d;--color-fg-muted:#6c6a80;--cds-text-secondary:#7d7a92;--cds-chart-grid:#e7e5f3;--cds-chart-reference:#9a97b0;--cds-chart-axis:#d9d6ea;
+ --soft:#eef0ff;--lavcard:#ebe7ff;
+ --r-xl:30px;--r-lg:22px;--r-md:16px;
+ container-type:inline-size;font-family:'RDAnuphan',var(--font-anthropic-sans);color:var(--color-fg);font-size:var(--cds-font-size-body);
+ background:radial-gradient(900px 400px at 100% -10%,#ffe9f4 0%,transparent 60%),radial-gradient(800px 380px at -10% 10%,#e6f7ff 0%,transparent 55%),#f7f8ff;border-radius:36px;position:relative;padding:clamp(12px,2.5vw,24px);display:flex;flex-direction:column;gap:16px}
+.rd *{box-sizing:border-box}
+.rd h2,.rd h3{margin:0;font-weight:600;letter-spacing:-.01em}
+.rd h2{font-size:18px}.rd h3{font-size:14px}
+.rd-card{background:var(--color-panel);border-radius:var(--r-xl);padding:20px;min-width:0;box-shadow:0 1px 0 color-mix(in srgb,var(--color-fg) 4%,transparent),0 10px 30px -18px color-mix(in srgb,var(--lav) 45%,transparent)}
+.rd-card.lav{background:var(--lavcard)}
+.rd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rd-sub{margin:2px 0 0;color:var(--color-fg-muted);font-size:12px}
+.rd-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--color-panel);flex:0 0 auto}
+.rd-icon svg{width:20px;height:20px;stroke:var(--color-fg);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rd-card,.rd-tile{position:relative}
+.rd-deco::after{content:"";position:absolute;top:14px;right:16px;width:26px;height:26px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z' fill='%23c6f432'/%3E%3C/svg%3E") no-repeat center/contain}
+.rd-deco.pink::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z' fill='%23ff6fae'/%3E%3C/svg%3E")}
+.rd-squig{position:absolute;pointer-events:none}
+.rd-stk{position:absolute;right:8px;top:6px;width:54px;height:54px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(40,30,90,.18))}
+@container (max-width:420px){.rd-stk{width:40px;height:40px}}
+.rd h1,.rd h2,.rd-big,.rd-cd-days,.rd-tk-d b,.rd-adv-v b,.rd-tk-n,.rd-seg .rd-tab{font-family:'RDAnuphan',sans-serif;font-weight:700}
+.rd .rd-ax text,.rd .rd-lbl{font-family:'RDAnuphan',sans-serif}
+.rd-ic{width:34px;height:34px;flex:0 0 auto;object-fit:contain}
+.rd-ic.lg{width:44px;height:44px}
+.rd-info{margin-top:6px;font-size:12px}
+.rd-info summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;list-style:none;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(22,21,29,.07);color:inherit}
+.rd-info summary::-webkit-details-marker{display:none}
+.rd-info summary::before{content:"i";display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--lav);color:#fff;font-size:10px;font-style:italic;font-weight:800}
+.rd-tile.ink .rd-info summary{background:rgba(255,255,255,.15)}
+.rd-info p{margin:8px 0 0;line-height:1.55;opacity:.9}
+.rd-coach{display:flex;gap:14px;align-items:flex-end}
+.rd-coach img{width:110px;height:auto;flex:0 0 auto}
+.rd-bubble{position:relative;background:var(--soft);border-radius:20px 20px 20px 4px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:10px}
+.rd-bubble b{font-family:'RDAnuphan',sans-serif;color:var(--lav)}
+.rd-advs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:12px}
+.rd-adv{border-radius:18px;padding:12px 14px;min-width:0}
+.rd-adv-top{display:flex;justify-content:space-between}
+.rd-adv-tag{font-size:10.5px;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px}
+.rd-adv-t{font-weight:700;margin-top:8px;font-size:14px}
+.rd-adv-v{font-size:11.5px;color:var(--color-fg-muted);margin-top:2px}
+.rd-adv-v b{font-size:22px;letter-spacing:-.02em}
+.rd-adv p{margin:6px 0 0;font-size:12.5px;line-height:1.55}
+.rd-go{font:inherit;font-weight:700;font-size:12.5px;border:0;border-radius:999px;padding:9px 16px;background:var(--ink);color:#fff;cursor:pointer;margin-top:12px}
+.rd-nut{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:12px}
+.rd-nut>div{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:18px;padding:12px}
+.rd-nut b{display:block;font-size:13.5px;margin-bottom:2px}
+.rd-nut p{margin:0;font-size:12.5px;line-height:1.55;color:var(--color-fg-muted)}
+.rd-gloss{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:12px}
+.rd-gloss>div{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:16px;border:1.5px solid #ecebf6}
+.rd-gloss b{display:block;font-size:13.5px}
+.rd-gloss p{margin:2px 0 0;font-size:12px;line-height:1.55;color:var(--color-fg-muted)}
+/* top bar */
+.rd-top{display:flex;align-items:center;gap:12px}
+.rd-avatar{width:54px;height:54px;border-radius:50%;background:var(--lavcard);display:grid;place-items:center;flex:0 0 auto;overflow:hidden}
+.rd-hello{flex:1;min-width:0}
+.rd-hello small{display:block;color:var(--color-fg-muted);font-size:12px}
+.rd-hello h1{margin:0;font-size:clamp(20px,4.5cqw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.rd-lede{margin:4px 0 0;color:var(--color-fg-muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.rd-lede b{color:var(--color-fg);font-weight:600}
+/* segmented tabs + bottom nav */
+.rd-seg{display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--color-panel);overflow-x:auto;scrollbar-width:none}
+.rd-seg::-webkit-scrollbar{display:none}
+.rd-seg .rd-tab{flex:1 0 auto;border:0;background:transparent;color:var(--color-fg-muted);font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.rd-seg .rd-tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.rd-bnav{display:none;position:sticky;bottom:10px;z-index:8;margin-top:4px;background:var(--color-panel);border-radius:28px;padding:8px 6px;box-shadow:0 12px 30px -10px rgba(40,30,90,.35);justify-content:space-around}
+.rd-bnav .rd-tab{border:0;background:transparent;font:inherit;font-size:10px;color:var(--color-fg-muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:16px;cursor:pointer;min-width:48px}
+.rd-bnav .rd-tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rd-bnav .rd-tab[aria-selected="true"]{color:var(--lav);font-weight:700}
+.rd-bnav .rd-tab[aria-selected="true"] .rd-bi{background:var(--lav);color:#fff;transform:rotate(45deg)}
+.rd-bnav .rd-tab[aria-selected="true"] .rd-bi svg{transform:rotate(-45deg)}
+.rd-bi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;transition:transform .25s}
+@container (max-width:640px){.rd-seg{display:none}.rd-bnav{display:flex}}
+.rd-sec{display:flex;flex-direction:column;gap:16px}
+.rd-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.rd-g2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@container (min-width:760px){.rd-g2{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* week strip */
+.rd-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.rd-dd{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 8px;border-radius:999px;background:var(--color-panel);font-size:11px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.rd-dd .c{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--color-fg);border:1.5px solid color-mix(in srgb,var(--lav) 35%,transparent)}
+.rd-dd.plan .c{border-style:dashed;border-color:var(--lav)}
+.rd-dd.done .c{background:var(--lav);border-color:var(--lav);color:#fff}
+.rd-dd.today{background:var(--lav);color:#fff}
+.rd-dd.today .c{background:#fff;color:var(--lav);border-color:#fff}
+.rd-dd .k{font-size:10px;min-height:12px}
+.rd-sess{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px}
+.rd-chip{display:flex;gap:10px;align-items:center;background:var(--color-panel);border-radius:var(--r-md);padding:10px 12px;min-width:0}
+.rd-chip .dot{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink);flex:0 0 auto}
+.rd-chip small{display:block;color:var(--color-fg-muted);font-size:11px}
+.rd-chip b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;background:var(--ink);color:#fff;white-space:nowrap}
+.rd-pill.lime{background:var(--lime);color:var(--ink)}
+/* hero countdown */
+.rd-hero{position:relative;overflow:hidden;border-radius:var(--r-xl);background:#fff;box-shadow:0 10px 30px -18px rgba(108,92,255,.45)}
+.rd-hero-img{display:block;width:100%;aspect-ratio:16/8;max-height:340px;object-fit:cover;object-position:70% 50%}
+.rd-hero-txt{position:absolute;left:20px;top:18px;max-width:46%}
+.rd-hero-txt h2{font-size:clamp(18px,3.6cqw,26px);line-height:1.15;color:var(--ink)}
+.rd-hero-txt .rd-sub{color:#4b4866}
+.rd-count{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));padding:14px}
+.rd-cd{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:var(--r-lg);padding:14px}
+.rd-cd-name{font-size:12px;color:var(--color-fg-muted);font-weight:600}
+.rd-cd-days{font-size:40px;font-weight:800;line-height:1;margin:4px 0;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--lav)}
+.rd-cd-days small{font-size:13px;font-weight:600;margin-left:4px;color:var(--color-fg-muted)}
+.rd-cd-meta{font-size:11.5px;color:var(--color-fg);font-variant-numeric:tabular-nums}
+/* tiles */
+.rd-tile{border-radius:var(--r-lg);padding:14px;min-width:0;display:flex;flex-direction:column;gap:6px;background:var(--color-panel)}
+.rd-tile.lime{background:var(--lime);color:var(--ink)}
+.rd-tile.lav{background:var(--lavcard)}
+.rd-tile.sky{background:#e3f6ff}
+.rd-tile.peach{background:#ffe7c7}
+.rd-tile.ink{background:var(--ink);color:#fff}
+.rd-tile-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+.rd-tile-h .rd-icon{width:30px;height:30px;background:rgba(255,255,255,.75)}
+.rd-tile.ink .rd-tile-h .rd-icon{background:rgba(255,255,255,.14)}
+.rd-tile.ink .rd-icon svg{stroke:#fff}
+.rd-tile-h .rd-icon svg{width:16px;height:16px;stroke:var(--ink)}
+.rd-big{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.rd-big small{font-size:12px;font-weight:500;margin-left:4px;opacity:.7;letter-spacing:0}
+.rd-tile-s{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.rd-spark{position:relative;min-height:56px;width:100%}
+/* charts */
+.rd-chart{position:relative;min-height:220px;width:100%}
+.rd-chart.sm{min-height:150px}
+.rd-chart svg,.rd-spark svg{display:block;overflow:visible}
+.rd-ax text{fill:var(--cds-text-secondary);font-size:11px;font-family:var(--font-anthropic-sans)}
+.rd-ax path,.rd-ax line{stroke:none}
+.rd-gl line{stroke:var(--cds-chart-grid);stroke-dasharray:2 4}
+.rd-lbl{fill:var(--color-fg);font-size:11px;font-family:var(--font-anthropic-sans);font-variant-numeric:tabular-nums;font-weight:600}
+.rd-lbl.mut{fill:var(--cds-text-secondary);font-weight:400}
+.rd-tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:14px;padding:7px 11px;font-size:11.5px;z-index:9;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.rd-tip-h{font-weight:700;margin-bottom:2px;color:var(--lime)}
+.rd-err{color:var(--color-fg-muted);font-size:12px;margin:0}
+.rd-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--color-fg-muted);margin:2px 0 8px}
+.rd-legend span{display:inline-flex;align-items:center;gap:6px}
+.rd-sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+/* light */
+.rd-light{display:flex;align-items:center;gap:16px;min-height:64px}
+/* tables */
+.rd-tw{overflow-x:auto;border-radius:var(--r-md)}
+.rd-table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.rd-table th{text-align:left;color:var(--color-fg-muted);font-weight:600;padding:4px 10px;white-space:nowrap;font-size:11px}
+.rd-table td{padding:10px;white-space:nowrap;background:var(--soft)}
+.rd-table td:first-child{border-radius:12px 0 0 12px}.rd-table td:last-child{border-radius:0 12px 12px 0}
+.rd-table td.n,.rd-table th.n{text-align:right}
+.rd-table tr.now td{background:var(--lime);color:var(--ink)}
+.rd-tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:600;background:var(--lavcard)}
+/* forms */
+.rd-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end}
+.rd-form label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--color-fg-muted);font-weight:600}
+.rd-form input{font:inherit;font-size:14px;color:var(--color-fg);background:var(--soft);border:1.5px solid transparent;border-radius:14px;padding:10px 12px;width:100%}
+.rd-form input:focus{outline:none;border-color:var(--lav)}
+.rd-btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 20px;color:#fff;background:var(--ink);cursor:pointer;width:100%}
+.rd-msg{font-size:12px;margin:8px 0 0}
+.rd-msg.ok{color:var(--color-ok)}.rd-msg.bad{color:var(--color-bad)}
+.rd-tix{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.rd-tk{display:flex;border-radius:22px;overflow:hidden;background:#fff;border:1.5px solid #ecebf6;min-width:0;position:relative}
+.rd-tk.past{opacity:.5}
+.rd-tk-d{flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;color:#fff;position:relative;text-align:center}
+.rd-tk-d b{font-size:28px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.rd-tk-d span{font-size:11px;font-weight:600;opacity:.95}
+.rd-tk-d::after{content:"";position:absolute;right:-1px;top:8px;bottom:8px;border-right:2px dashed rgba(255,255,255,.7)}
+.rd-tk-b{padding:12px 68px 12px 14px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rd-tk-n{font-weight:700;font-size:13.5px;line-height:1.25}
+.rd-tk-l{font-size:11px;color:var(--color-fg-muted);line-height:1.35}
+.rd-tk-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums}
+.rd-tk-ic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(40,30,90,.2))}
+.rd-tk-ic svg{width:17px;height:17px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rd-goals{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.rd-goal{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:var(--r-lg);padding:14px}
+.rd-goal svg{flex:0 0 auto}
+.rd-goal-t{font-weight:700}
+.rd-goal-m{font-size:12px;color:var(--color-fg-muted);font-variant-numeric:tabular-nums;line-height:1.6}
+.rd-goal-m b{color:var(--color-fg)}
+.rd-notes{font-size:12px;color:var(--color-fg-muted)}
+.rd-notes summary{cursor:pointer;font-weight:600}
+@media (prefers-reduced-motion: no-preference){.rd-cd,.rd-tile{transition:transform var(--cds-dur-slow) var(--cds-ease-out)}.rd-tile:hover,.rd-cd:hover{transform:translateY(-3px)}}
+@media print{.rd-seg,.rd-bnav{display:none!important}.rd-sec{break-before:page}}
+</style>
+
+<div class="rd" id="rd">
+  <header class="rd-top" id="top">
+    <img class="rd-avatar" src="assets/avatar.webp" alt="อวตาร SpidyHERO" style="width:64px;height:64px;background:none">
+    <div class="rd-hello">
+      <small>Run Dashboard · 10K → Half Marathon</small>
+      <h1>สวัสดี SpidyHERO 👋</h1>
+      <p class="rd-lede">วิ่งล่าสุด <b data-draw="lastrun" data-source="kpi" data-field="last_run" data-row="0">—</b> · 28 วันก่อนหน้า <b data-draw="kpi" data-k="km_28d" data-source="kpi" data-field="km_28d" data-row="0">—</b> กม. / <b data-draw="kpi" data-k="runs_28d" data-source="kpi" data-field="runs_28d" data-row="0">—</b> ครั้ง</p>
+    </div>
+  </header>
+
+  <nav class="rd-seg" role="tablist" aria-label="ส่วนของแดชบอร์ด">
+    <button class="rd-tab" role="tab" data-tab="overview" aria-selected="true">ภาพรวม</button>
+    <button class="rd-tab" role="tab" data-tab="runs" aria-selected="false">การวิ่ง</button>
+    <button class="rd-tab" role="tab" data-tab="plan" aria-selected="false">ตารางซ้อม</button>
+    <button class="rd-tab" role="tab" data-tab="recovery" aria-selected="false">ฟื้นตัว</button>
+    <button class="rd-tab" role="tab" data-tab="coach" aria-selected="false">โค้ช</button>
+    <button class="rd-tab" role="tab" data-tab="goals" aria-selected="false">เป้าหมาย</button>
+  </nav>
+
+  <form class="rd-card rd-lockbar" id="rd-lock" autocomplete="off">
+    <img class="rd-ic lg" src="assets/i-heart.webp" alt="">
+    <div class="rd-lock-t"><b>ข้อมูลสุขภาพถูกล็อก</b><span>ชีพจรขณะพัก · HRV · การนอน · อาการเจ็บ — ใส่รหัสเพื่อดู</span><span class="rd-lock-msg" aria-live="polite"></span></div>
+    <input type="password" aria-label="รหัสผ่าน" placeholder="รหัสผ่าน" inputmode="numeric" required>
+    <button class="rd-btn" type="submit">ปลดล็อก</button>
+  </form>
+
+  <!-- ภาพรวม -->
+  <section class="rd-sec" id="overview" role="tabpanel">
+    <div class="rd-card lav" id="thisweek" data-embeddable>
+      <div class="rd-head">
+        <div><h2>สัปดาห์นี้</h2><p class="rd-sub">เป้ารวม <span data-draw="wk" data-f="km_lo" data-source="plan" data-field="km_lo">—</span>–<span data-draw="wk" data-f="km_hi" data-source="plan" data-field="km_hi">—</span> กม. · เวท: <span data-draw="wk" data-f="strength" data-source="plan" data-field="strength">—</span></p></div>
+        <span class="rd-pill" data-draw="wk" data-f="phase" data-source="plan" data-field="phase">—</span>
+      </div>
+      <div class="rd-strip dash-skeleton" data-draw="weekstrip" data-source="runs plan"></div>
+      <div class="rd-sess">
+        <div class="rd-chip"><span class="dot" style="background:var(--lime)">อ.</span><div><small>คลาสวิ่ง</small><b data-draw="wk" data-f="tue" data-source="plan" data-field="tue">—</b></div></div>
+        <div class="rd-chip"><span class="dot" style="background:var(--lav2)">พฤ.</span><div><small>วิ่งเบา</small><b data-draw="wk" data-f="thu" data-source="plan" data-field="thu">—</b></div></div>
+        <div class="rd-chip"><span class="dot" style="background:var(--peach)">ส.</span><div><small>เสริม</small><b data-draw="wk" data-f="sat" data-source="plan" data-field="sat">—</b></div></div>
+        <div class="rd-chip"><span class="dot" style="background:var(--pink)">อา.</span><div><small>วิ่งยาว</small><b data-draw="wk" data-f="sun" data-source="plan" data-field="sun">—</b></div></div>
+      </div>
+    </div>
+
+    <div class="rd-hero" id="hero" data-embeddable>
+      <img class="rd-hero-img" src="assets/hero.webp" alt="ภาพประกอบ มาสคอตวิ่งบนถนนผ่านภูเขาเชียงรายสู่เส้นชัย">
+      <div class="rd-hero-txt"><h2>นับถอยหลัง<br>วันแข่ง</h2><p class="rd-sub">2 รายการถัดไป · วงแหวน = ไกลสุดใน 6 สัปดาห์ เทียบระยะแข่ง</p></div>
+      <div class="rd-count dash-skeleton" data-draw="countdown" data-source="goals goal_pace"></div>
+    </div>
+
+    <div class="rd-card" id="coach-snip" data-embeddable>
+      <div class="rd-coach"><img src="assets/coach-thumb.webp" alt="โค้ชมิ้นท์ ชูนิ้วโป้ง"><div><div class="rd-bubble"><b>โค้ชมิ้นท์</b> · โค้ชวิ่ง &amp; นักโภชนาการส่วนตัว<br>สรุปจากข้อมูลล่าสุด 3 เรื่องที่ควรรู้วันนี้ครับ</div></div></div>
+      <div class="rd-advs dash-skeleton" data-draw="coach" data-limit="3" data-source="coach"></div>
+      <button class="rd-go" type="button" data-go="coach">ดูคำแนะนำทั้งหมด →</button>
+    </div>
+
+    <div class="rd-card rd-deco pink" id="racecal-card" data-embeddable>
+      <div class="rd-head"><div><h2>ปฏิทินงานวิ่ง</h2><p class="rd-sub">ทุกรายการที่ตั้งไว้ · แก้หรือเพิ่มได้ที่แท็บเป้าหมาย</p></div></div>
+      <div class="rd-tix dash-skeleton" data-draw="racecal" data-source="goals goal_pace"></div>
+    </div>
+
+    <div class="rd-g2" id="tiles">
+      <div class="rd-tile lime" id="tile-km" data-embeddable>
+        <div class="rd-tile-h"><img class="rd-ic" src="assets/i-target.webp" alt="">ระยะ 28 วัน</div>
+        <div class="rd-big"><span data-draw="kpi" data-k="km_28d" data-source="kpi" data-field="km_28d" data-row="0">—</span><small>กม.</small></div>
+        <div class="rd-spark dash-skeleton" data-draw="tile" data-metric="weeks" data-source="weekly"></div>
+        <div class="rd-tile-s">8 สัปดาห์ล่าสุด</div>
+        <details class="rd-info"><summary>คืออะไร?</summary><p>รวมกิโลเมตรที่วิ่งใน 4 สัปดาห์ล่าสุด บอก "ปริมาณซ้อม" ช่วงเตรียมฮาล์ฟควรค่อยๆ เพิ่มไม่เกิน ~10–15% ต่อสัปดาห์ เพื่อลดเสี่ยงบาดเจ็บ</p></details>
+      </div>
+      <div class="rd-tile sky" id="tile-rhr" data-embeddable>
+        <div class="rd-tile-h"><img class="rd-ic" src="assets/i-heart.webp" alt="">Resting HR</div>
+        <div class="rd-big"><span data-draw="kpi" data-k="rhr7" data-source="kpi" data-field="rhr7" data-row="0">—</span><small>bpm · 7 วัน</small></div>
+        <div class="rd-spark dash-skeleton" data-draw="tile" data-metric="rhr" data-source="recovery"></div>
+        <div class="rd-tile-s">30 วัน <span data-draw="kpi" data-k="rhr30" data-source="kpi" data-field="rhr30" data-row="0">—</span> · ต่ำ = ดี</div>
+        <details class="rd-info"><summary>คืออะไร?</summary><p>ชีพจรขณะพัก วัดตอนหลับ (WHOOP) ถ้าสูงกว่าค่าเฉลี่ยของตัวเอง 3–5 ครั้ง/นาทีขึ้นไป แปลว่าร่างกายล้า นอนน้อย ดื่มแอลกอฮอล์ หรือกำลังจะป่วย ควรซ้อมเบาลง ระยะยาวถ้าค่อยๆ ลดลงแปลว่าหัวใจฟิตขึ้น</p></details>
+      </div>
+      <div class="rd-tile ink" id="tile-sleep" data-embeddable>
+        <div class="rd-tile-h"><img class="rd-ic" src="assets/i-sleep.webp" alt="">การนอน</div>
+        <div class="rd-big"><span data-draw="kpi" data-k="sleep7" data-source="kpi" data-field="sleep7" data-row="0">—</span><small>ชม. · 7 วัน</small></div>
+        <div class="rd-spark dash-skeleton" data-draw="tile" data-metric="sleep" data-source="recovery"></div>
+        <div class="rd-tile-s">เป้า ≥ 7 ชม. · 30 วัน <span data-draw="kpi" data-k="sleep30" data-source="kpi" data-field="sleep30" data-row="0">—</span></div>
+        <details class="rd-info"><summary>คืออะไร?</summary><p>ชั่วโมงหลับจริงต่อคืน นักวิ่งควรได้ 7–9 ชม. การนอนคือช่วงที่ร่างกายซ่อมกล้ามเนื้อและเก็บพลังงาน นอนน้อยทำให้ฟื้นตัวช้าและเสี่ยงเจ็บ</p></details>
+      </div>
+      <div class="rd-tile peach" id="tile-long" data-embeddable>
+        <div class="rd-tile-h"><img class="rd-ic" src="assets/i-stride.webp" alt="">วิ่งไกลสุด</div>
+        <div class="rd-big"><span data-draw="kpi" data-k="longest_km" data-source="kpi" data-field="longest_km" data-row="0">—</span><small>กม.</small></div>
+        <div class="rd-spark dash-skeleton" data-draw="tile" data-metric="ring" data-source="goal_pace"></div>
+        <div class="rd-tile-s" data-draw="lastrun" data-k="longest_date" data-source="kpi" data-field="longest_date" data-row="0">—</div>
+        <details class="rd-info"><summary>คืออะไร?</summary><p>ระยะวิ่งต่อเนื่องที่ไกลที่สุด วงแหวน = เทียบกับระยะฮาล์ฟ 21.1 กม. ก่อนแข่งฮาล์ฟควรวิ่งยาวได้ 14–16 กม. อย่างน้อย 1 ครั้ง</p></details>
+      </div>
+    </div>
+
+    <div class="rd-card rd-deco" id="weekly-card" data-embeddable>
+      <div class="rd-head"><div><h2>ระยะรายสัปดาห์</h2><p class="rd-sub">แท่ง = วิ่งจริง (COROS + Apple Watch) · แคปซูลเขียว = ช่วงตามแผน</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>แท่งม่วง = กิโลที่วิ่งจริงในแต่ละสัปดาห์ (จันทร์–อาทิตย์) แคปซูลเขียว = ช่วงที่แผนตั้งไว้ ถ้าแท่งอยู่ในแคปซูล = ซ้อมตามแผน ต่ำกว่า = ซ้อมน้อย สูงกว่ามาก = เสี่ยงเจ็บ</p></details></div><span class="rd-pill lime">HR สูงสุดที่เห็น <span data-draw="kpi" data-k="hr_max_seen" data-source="kpi" data-field="hr_max_seen" data-row="0">—</span></span></div>
+      <div class="rd-chart dash-skeleton" data-draw="weekly" data-source="weekly"></div>
+    </div>
+
+    <div class="rd-card" id="bodycheck" data-embeddable>
+      <div class="rd-head"><div><h2>สัญญาณไฟอาการเจ็บ</h2><p class="rd-sub">เช็กอินล่าสุด (0–10) · เขียว 0–2 · เหลือง 3–4 · แดง ≥ 5</p></div></div>
+      <div class="rd-light" data-draw="light" data-source="checkins"></div>
+    </div>
+  </section>
+
+  <!-- การวิ่ง -->
+  <section class="rd-sec" id="runs" role="tabpanel" hidden>
+    <div class="rd-card" id="eff-card" data-embeddable>
+      <h2>ประสิทธิภาพ: เพซ × หัวใจ</h2>
+      <p class="rd-sub">ยิ่งไปทางขวาล่าง = เร็วขึ้นที่หัวใจต่ำลง · วงใหญ่ = ระยะไกล (ไม่รวมช่วงเดิน-วิ่งและคลาส)</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>เพซ = เวลาที่ใช้ต่อ 1 กม. (ตัวเลขน้อย = เร็ว) จุดแต่ละจุดคือการวิ่ง 1 ครั้ง ถ้าเวลาผ่านไปจุดใหม่ๆ ขยับไปทางขวา (เร็วขึ้น) หรือลงล่าง (หัวใจเต้นช้าลง) แปลว่าฟิตขึ้น</p></details>
+      <div class="rd-legend"><span><i class="rd-sw" style="background:var(--lav)"></i>Apple Watch</span><span><i class="rd-sw" style="background:var(--pink)"></i>COROS</span></div>
+      <div class="rd-chart dash-skeleton" data-draw="scatter" data-source="runs"></div>
+    </div>
+
+    <div class="rd-card" id="split-card" data-embeddable>
+      <div class="rd-head"><div><h2>Splits รายกิโล</h2><p class="rd-sub">แท่งสูง = เร็ว · เส้นดำ = HR (GPS + HR จาก Apple Watch)</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>Splits = เวลาที่ใช้ในแต่ละกิโล ที่ดีคือเพซสม่ำเสมอ หรือเร็วขึ้นช่วงท้าย (negative split) ถ้าเพซตกแต่ HR ไต่ขึ้นเรื่อยๆ เรียกว่า "หัวใจลอย" (cardiac drift) แปลว่าออกเร็วไป ร้อน หรือดื่มน้ำน้อย</p></details></div>
+        <div class="rd-form" style="min-width:170px"><label>เลือกการวิ่ง<select class="dash-select" data-draw="splitpick" aria-label="เลือกการวิ่ง" data-source="splits"></select></label></div></div>
+      <div class="rd-chart dash-skeleton" data-draw="splits" data-source="splits"></div>
+    </div>
+
+    <div class="rd-card" id="dyn-card" data-embeddable>
+      <h2>สเกลพลังการวิ่ง</h2>
+      <p class="rd-sub">ค่าเฉลี่ยต่อการวิ่ง ตามเวลา · Ground contact มีเฉพาะ Apple Watch</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>ตัวชี้วัด "ฟอร์มการวิ่ง" จากนาฬิกา ดูแนวโน้มระยะยาว ไม่ต้องกังวลค่าครั้งเดียว ความหมายของแต่ละค่าอยู่ในแท็บโค้ช</p></details>
+      <div class="rd-grid" style="margin-top:12px">
+        <div class="rd-tile lav"><div class="rd-tile-h"><img class="rd-ic" src="assets/i-cadence.webp" alt="">Cadence · ก้าว/นาที</div><div class="rd-chart sm dash-skeleton" data-draw="dyn" data-metric="cadence" data-source="runs"></div></div>
+        <div class="rd-tile lav"><div class="rd-tile-h"><img class="rd-ic" src="assets/i-stride.webp" alt="">Stride · เมตร</div><div class="rd-chart sm dash-skeleton" data-draw="dyn" data-metric="stride_m" data-source="runs"></div></div>
+        <div class="rd-tile lav"><div class="rd-tile-h"><img class="rd-ic" src="assets/i-power.webp" alt="">Power · วัตต์</div><div class="rd-chart sm dash-skeleton" data-draw="dyn" data-metric="power_w" data-source="runs"></div></div>
+        <div class="rd-tile lav"><div class="rd-tile-h"><img class="rd-ic" src="assets/i-gct.webp" alt="">Ground contact · ms (ต่ำ = เด้งดี)</div><div class="rd-chart sm dash-skeleton" data-draw="dyn" data-metric="gct_ms" data-source="runs"></div></div>
+      </div>
+    </div>
+
+    <div class="rd-card" id="log-card">
+      <h2>บันทึกการวิ่ง</h2>
+      <p class="rd-sub">ใหม่สุดอยู่บน · HR สูงสุดมีเฉพาะ Apple Watch</p>
+      <div class="rd-tw">
+        <table class="rd-table" data-source="runs" data-row-key="id">
+          <thead><tr><th data-field="date">วันที่</th><th data-field="type">ประเภท</th><th class="n" data-field="km">กม.</th><th class="n" data-field="pace">เพซ</th><th class="n" data-field="hr_avg">HR เฉลี่ย</th><th class="n" data-field="hr_max">HR สูงสุด</th><th class="n" data-field="cadence">Cadence</th><th class="n" data-field="power_w">Power</th><th data-field="source">นาฬิกา</th></tr></thead>
+          <tbody data-draw="runtable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ตารางซ้อม -->
+  <section class="rd-sec" id="plan" role="tabpanel" hidden>
+    <div class="rd-card lav" id="long-card" data-embeddable>
+      <h2>บันไดวิ่งยาว</h2>
+      <p class="rd-sub">ระยะวิ่งยาวของแต่ละสัปดาห์ เทียบไกลสุดที่เคยวิ่ง (เส้นประ)</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>วิ่งยาวคือหัวใจของการซ้อมฮาล์ฟ เพิ่มระยะทีละ 1–2 กม./สัปดาห์ แท่งเขียว = สัปดาห์นี้ เส้นประ = ไกลสุดที่เคยวิ่ง</p></details>
+      <div class="rd-chart dash-skeleton" data-draw="ladder" data-source="plan kpi"></div>
+    </div>
+
+    <div class="rd-card" id="plan-card" data-embeddable>
+      <h2>ตารางซ้อม 9 สัปดาห์</h2>
+      <p class="rd-sub">แถวเขียว = สัปดาห์ปัจจุบัน · วิ่งเบา/ยาว เพซ ~6:30–7:15 หรือ HR ≤ 140 · งานแข่ง 10K ระหว่างช่วงซ้อมฮาล์ฟให้วิ่งแบบสบาย ไม่เร่งสุด</p>
+      <div class="rd-tw">
+        <table class="rd-table" data-source="plan" data-row-key="week">
+          <thead><tr><th data-field="week">สัปดาห์</th><th data-field="start">เริ่ม</th><th data-field="phase">ช่วง</th><th data-field="tue">อังคาร</th><th data-field="thu">พฤหัส</th><th data-field="sat">เสาร์</th><th data-field="sun">อาทิตย์</th><th class="n" data-field="km_lo">กม.ต่ำ</th><th class="n" data-field="km_hi">กม.สูง</th><th data-field="strength">เวท</th></tr></thead>
+          <tbody data-draw="plan"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rd-grid">
+      <div class="rd-card" id="pacing-card" data-embeddable>
+        <h2>แผนเพซ 10K · 20 ธ.ค.</h2>
+        <p class="rd-sub">ช่วงเพซเป้าหมายรายกิโล · ตัวเลขใต้แท่ง = เพดาน HR</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>แผนแบ่งเพซ: ออกช้า 2 กม.แรก ถือเพซกลาง แล้วเร่งช่วงท้ายถ้ายังไหว ตัวเลขใต้แท่งคือชีพจรสูงสุดที่ไม่ควรเกินในแต่ละช่วง</p></details>
+        <div class="rd-chart dash-skeleton" data-draw="pacing" data-source="pacing"></div>
+      </div>
+      <div class="rd-card" id="zones-card" data-embeddable>
+        <h2>โซนหัวใจ (ชั่วคราว)</h2>
+        <p class="rd-sub">ตั้งจาก HR สูงสุดที่เห็นจริง · จุด = HR เฉลี่ยของแต่ละการวิ่ง</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>โซนหัวใจแบ่งตาม % ของชีพจรสูงสุด Z2 = วิ่งเบา สร้างฐานความอึด ควรเป็น ~80% ของการซ้อม Z4–Z5 = หนัก ใช้แค่ในคลาสหรือช่วงสั้นๆ</p></details>
+        <div class="rd-chart dash-skeleton" data-draw="zones" data-source="runs"></div>
+      </div>
+    </div>
+
+    <details class="rd-notes rd-card"><summary>กติกาไฟจราจรเมื่อเจ็บ</summary>
+      <p>เขียว (ปวด 0–2, หายใน 24 ชม.): ซ้อมตามแผน · เหลือง (ปวด 3–4, ฝ่าเท้าเจ็บก้าวแรกตอนเช้า, ตึงเกิน 24 ชม.): ลดระยะ 30–40% งดสไตรด์และเนิน 2–3 วัน · แดง (ปวด ≥5, เดินกะเผลก, ปวดตอนพัก/กลางคืน, ชา): หยุดวิ่งและปรึกษานักกายภาพ/แพทย์</p>
+      <p>ไม่ใช่การวินิจฉัย · ยาแก้ปวดกลุ่ม NSAID ปรึกษาแพทย์/เภสัชก่อน</p>
+    </details>
+  </section>
+
+  <!-- ฟื้นตัว -->
+  <section class="rd-sec" id="recovery" role="tabpanel" hidden>
+    <div class="rd-grid">
+      <div class="rd-card" id="rhr-card" data-embeddable>
+        <img class="rd-ic" src="assets/i-heart.webp" alt="" style="float:right"><h2>Resting HR</h2>
+        <p class="rd-sub">60 วันล่าสุด · พุ่งขึ้น = ล้า/พักไม่พอ</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>ชีพจรขณะพัก ยิ่งต่ำยิ่งฟิต ถ้าพุ่งขึ้นผิดปกติ 1–2 วัน ให้ลดความหนักการซ้อม</p></details>
+        <div class="rd-legend"><span><i class="rd-sw" style="background:var(--lav)"></i>WHOOP (ขณะหลับ)</span><span><i class="rd-sw" style="background:var(--ink)"></i>Apple Watch</span></div>
+        <div class="rd-chart sm dash-skeleton" data-draw="rec" data-metric="rhr" data-source="recovery"></div>
+      </div>
+      <div class="rd-card" id="hrv-card" data-embeddable>
+        <img class="rd-ic" src="assets/i-hrv.webp" alt="" style="float:right"><h2>HRV · ms</h2>
+        <p class="rd-sub">60 วันล่าสุด · เส้น = เฉลี่ย 7 วัน · สูง = ฟื้นตัวดี</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>HRV = ความแปรปรวนของจังหวะหัวใจระหว่างแต่ละครั้ง ค่าสูงกว่าปกติของตัวเอง = ระบบประสาทผ่อนคลาย ฟื้นตัวดี ค่าต่ำต่อเนื่องหลายวัน = ล้าสะสม ดูเส้นเฉลี่ย 7 วัน ไม่ใช่ค่ารายวัน</p></details>
+        <div class="rd-chart sm dash-skeleton" data-draw="rec" data-metric="hrv" data-source="recovery"></div>
+      </div>
+      <div class="rd-card" id="sleep-card" data-embeddable>
+        <img class="rd-ic" src="assets/i-sleep.webp" alt="" style="float:right"><h2>การนอน · ชม.</h2>
+        <p class="rd-sub">60 วันล่าสุด · เขียว = ถึงเป้า 7 ชม.</p>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>แท่งเขียว = คืนที่นอนถึง 7 ชม. ยิ่งมีแท่งเขียวมาก ร่างกายยิ่งพร้อมซ้อม</p></details>
+        <div class="rd-chart sm dash-skeleton" data-draw="rec" data-metric="sleep" data-source="recovery"></div>
+      </div>
+    </div>
+
+    <div class="rd-card" id="checkin-card">
+      <h2>เช็กอินอาการประจำวัน</h2>
+      <p class="rd-sub">บันทึกเช็กอินได้ที่แดชบอร์ดบน Claude · หน้านี้แสดงอย่างเดียว</p>
+      <form class="rd-form" id="ci-form" style="margin-top:12px">
+        <label>วันที่<input type="date" name="date" id="ci-date" min="2026-01-01" max="2027-12-31" required></label>
+        <label>ฝ่าเท้า (0–10)<input type="number" name="foot" min="0" max="10" step="1" value="0" required></label>
+        <label>สะโพก/ก้น (0–10)<input type="number" name="hip" min="0" max="10" step="1" value="0" required></label>
+        <label>RPE (1–10)<input type="number" name="rpe" min="1" max="10" step="1"></label>
+        <label style="grid-column:1/-1">โน้ต<input type="text" name="note" maxlength="200" placeholder="เช่น ตึงก้นซ้ายหลังคลาส"></label>
+        <div><button class="rd-btn" type="submit">บันทึกเช็กอิน</button></div>
+      </form>
+      <p class="rd-msg ok" id="ci-ok" hidden>บันทึกแล้ว</p>
+      <p class="rd-msg bad" id="ci-bad" hidden>บันทึกไม่สำเร็จ (ต้องมีสิทธิ์แก้ไขแดชบอร์ด)</p>
+      <div class="rd-tw" style="margin-top:12px">
+        <table class="rd-table" data-source="checkins" data-row-key="id">
+          <thead><tr><th data-field="date">วันที่</th><th class="n" data-field="foot">ฝ่าเท้า</th><th class="n" data-field="hip">สะโพก/ก้น</th><th class="n" data-field="rpe">RPE</th><th data-field="note">โน้ต</th></tr></thead>
+          <tbody data-draw="checkins"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- โค้ช -->
+  <section class="rd-sec" id="coach" role="tabpanel" hidden>
+    <div class="rd-card lav" id="coach-intro">
+      <div class="rd-coach"><img src="assets/coach-wave.webp" alt="โค้ชมิ้นท์ โบกมือ"><div><div class="rd-bubble" style="background:#fff"><b>สวัสดีครับ ผมโค้ชมิ้นท์</b><br>ผมอ่านตัวเลขจากนาฬิกาและเช็กอินของคุณ แล้วสรุปเป็นคำแนะนำด้านซ้อม การฟื้นตัว และอาหาร เป้าเราคือจบฮาล์ฟแบบสบายและไม่เจ็บครับ</div></div></div>
+    </div>
+
+    <div class="rd-card" id="coach-all" data-embeddable>
+      <h2>คำแนะนำจากข้อมูลล่าสุด</h2>
+      <p class="rd-sub">เรียงจากเรื่องที่ควรใส่ใจก่อน · อัปเดตเองเมื่อมีข้อมูลใหม่</p>
+      <div class="rd-advs dash-skeleton" data-draw="coach" data-source="coach"></div>
+    </div>
+
+    <div class="rd-card" id="nutrition" data-embeddable>
+      <div class="rd-coach"><img src="assets/coach-food.webp" alt="โค้ชมิ้นท์ ถือสลัดและขวดน้ำ" style="width:90px"><div><h2>โภชนาการสำหรับนักวิ่ง</h2><p class="rd-sub">หลักกินง่ายๆ ช่วงเตรียมฮาล์ฟ</p></div></div>
+      <div class="rd-nut">
+        <div><img class="rd-ic lg" src="assets/i-protein.webp" alt=""><span><b>โปรตีน 70–85 ก./วัน</b><p>แบ่ง 3–4 มื้อ มื้อละ ~20 ก. เช่น ไข่ 2 ฟอง, อกไก่ 1 ฝ่ามือ, เต้าหู้ 1 ก้อน ช่วยซ่อมกล้ามเนื้อ ไม่ต้องกินเกินนี้</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-rice.webp" alt=""><span><b>คาร์บคือน้ำมันของการวิ่ง</b><p>คืนก่อนวิ่งยาวและก่อนแข่ง เพิ่มข้าว/เส้นอีก ½–1 ทัพพี เช้าวันแข่งกินกล้วย + ขนมปัง 2–3 ชม.ก่อนออกตัว</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-water.webp" alt=""><span><b>น้ำ</b><p>ดื่ม ~500 มล. 2 ชม.ก่อนวิ่ง วิ่งเกิน 60 นาทีจิบน้ำ/เกลือแร่ทุก 15–20 นาที ปัสสาวะสีเหลืองอ่อน = ดื่มพอ</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-flame.webp" alt=""><span><b>ฟื้นตัวหลังวิ่ง</b><p>ภายใน 30–60 นาทีหลังวิ่ง กินคาร์บ + โปรตีน เช่น นมจืด + กล้วย หรือ ข้าว + ไข่ ช่วยเติมพลังและซ่อมกล้ามเนื้อ</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-target.webp" alt=""><span><b>ลดเค็มและแอลกอฮอล์</b><p>ซุปก๋วยเตี๋ยวกินครึ่งน้ำ เลี่ยงของหมักดอง งดแอลกอฮอล์ 2 วันก่อนวิ่งยาวและก่อนแข่ง (ดูผลได้จาก Resting HR)</p></span></div>
+      </div>
+    </div>
+
+    <div class="rd-card" id="glossary" data-embeddable>
+      <h2>อธิบายค่าต่างๆ</h2>
+      <p class="rd-sub">ค่าที่เห็นในแดชบอร์ด แปลว่าอะไร และค่าแบบไหนที่ดี</p>
+      <div class="rd-gloss">
+        <div><img class="rd-ic lg" src="assets/i-heart.webp" alt=""><span><b>Resting HR (ชีพจรขณะพัก)</b><p>ครั้ง/นาที ตอนพักหรือหลับ ยิ่งต่ำยิ่งฟิต สูงขึ้นผิดปกติ = ล้า/นอนน้อย/ป่วย</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-hrv.webp" alt=""><span><b>HRV</b><p>ความแปรปรวนของจังหวะหัวใจ สูงกว่าปกติของตัวเอง = ฟื้นตัวดี ต่ำต่อเนื่อง = ควรพัก</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-sleep.webp" alt=""><span><b>ชั่วโมงหลับ</b><p>นักวิ่งควรได้ 7–9 ชม./คืน เป็นช่วงซ่อมกล้ามเนื้อสำคัญที่สุด</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-cadence.webp" alt=""><span><b>Cadence (รอบขา)</b><p>จำนวนก้าวต่อนาที ส่วนใหญ่ 155–180 รอบขาสูงขึ้นเล็กน้อย = ก้าวสั้นลง แรงกระแทกน้อยลง</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-stride.webp" alt=""><span><b>Stride (ความยาวก้าว)</b><p>ระยะต่อ 1 ก้าว ควรยาวขึ้นจากแรงส่งของสะโพกและน่อง ไม่ใช่ยื่นเท้าไปข้างหน้า</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-power.webp" alt=""><span><b>Running Power (วัตต์)</b><p>แรงที่ใช้ขับตัวไปข้างหน้า ถ้าเพซเท่าเดิมแต่วัตต์ลดลง = วิ่งประหยัดแรงขึ้น</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-gct.webp" alt=""><span><b>Ground contact time</b><p>เวลาที่เท้าแตะพื้นต่อก้าว (มิลลิวินาที) ทั่วไป 240–300 ยิ่งต่ำ = เด้งไว ใช้พลังงานดี</p></span></div>
+        <div><img class="rd-ic lg" src="assets/i-target.webp" alt=""><span><b>เพซ และ RPE</b><p>เพซ = นาทีต่อกิโล (เลขน้อย = เร็ว) · RPE = ความเหนื่อยที่รู้สึก 1–10 วิ่งเบาควรอยู่ราว 3–4</p></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- เป้าหมาย -->
+  <section class="rd-sec" id="goals" role="tabpanel" hidden>
+    <div class="rd-card" id="goal-cards" data-embeddable>
+      <h2>เป้าหมายการแข่ง</h2>
+      <p class="rd-sub">วงแหวน = ไกลสุดใน 6 สัปดาห์ เทียบระยะแข่ง · เพซคำนวณจากเวลาเป้า</p>
+      <div class="rd-goals" style="margin-top:12px" data-draw="goalcards" data-source="goals goal_pace"></div>
+    </div>
+    <div class="rd-card lav" id="goal-edit">
+      <h2>ตั้ง / แก้เป้าหมาย</h2>
+      <p class="rd-sub">เลือกเป้าเดิมเพื่อแก้ หรือ "+ เป้าหมายใหม่"</p>
+      <form class="rd-form" id="goal-form" style="margin-top:12px">
+        <label>เป้าหมาย<select class="dash-select" data-draw="goalpick" aria-label="เลือกเป้าหมาย" data-source="goals"></select></label>
+        <label>ชื่อรายการ<input type="text" name="name" maxlength="80" required></label>
+        <label>วันแข่ง<input type="date" name="date" min="2026-01-01" max="2028-12-31" required></label>
+        <label>ระยะ (กม.)<input type="number" name="distance_km" min="1" max="100" step="0.01" required></label>
+        <label>เวลาเป้า (ชม.:นาที:วินาที)<input type="text" name="target" pattern="^([0-9]{1,2}:[0-5][0-9](:[0-5][0-9])?)?$" placeholder="1:03:00 (เว้นว่างได้)"></label>
+        <label>สถานที่<input type="text" name="location" maxlength="120"></label>
+        <label>โน้ต<input type="text" name="note" maxlength="120"></label>
+        <div><button class="rd-btn" type="submit">บันทึกเป้าหมาย</button></div>
+      </form>
+      <p class="rd-msg ok" id="goal-ok" hidden>บันทึกแล้ว</p>
+      <p class="rd-msg bad" id="goal-bad" hidden>บันทึกไม่สำเร็จ (ต้องมีสิทธิ์แก้ไขแดชบอร์ด)</p>
+    </div>
+  </section>
+
+  <details class="rd-notes"><summary>ที่มาข้อมูลและคำจำกัดความ</summary>
+    <p>การวิ่ง: Apple Watch (ก.ค.–6 ธ.ค. 2026 จาก Apple Health export) และ COROS (14 พ.ย.–9 ธ.ค. 2026) · ฟื้นตัว: WHOOP/Apple Watch · แผนซ้อมและแผนเพซร่างโดย Claude ไม่ใช่ค่าที่วัดจริง · HR จากข้อมือคลาดเคลื่อนได้ ให้ดูคู่กับความรู้สึก (RPE)</p>
+    <p>Cadence = ก้าวต่อนาที · Stride = ความยาวก้าว · Power = กำลังวิ่ง (วัตต์) · Ground contact = เวลาที่เท้าแตะพื้นต่อก้าว · HRV = ความแปรปรวนของจังหวะหัวใจ</p>
+  </details>
+
+  <nav class="rd-bnav" role="tablist" aria-label="เมนู">
+    <button class="rd-tab" role="tab" data-tab="overview" aria-selected="true"><span class="rd-bi"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>ภาพรวม</button>
+    <button class="rd-tab" role="tab" data-tab="runs" aria-selected="false"><span class="rd-bi"><svg viewBox="0 0 24 24"><path d="M3 17l5-1 3-4 3 2 4-1 3 3v2H3z"/><path d="M8 16l1-6 4-3"/></svg></span>การวิ่ง</button>
+    <button class="rd-tab" role="tab" data-tab="plan" aria-selected="false"><span class="rd-bi"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>ตาราง</button>
+    <button class="rd-tab" role="tab" data-tab="recovery" aria-selected="false"><span class="rd-bi"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span>ฟื้นตัว</button>
+    <button class="rd-tab" role="tab" data-tab="coach" aria-selected="false"><span class="rd-bi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/><path d="M9 3.5h6"/></svg></span>โค้ช</button>
+    <button class="rd-tab" role="tab" data-tab="goals" aria-selected="false"><span class="rd-bi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg></span>เป้าหมาย</button>
+  </nav>
+</div>
+
+</div>
+<script src="core.js"></script>
+<script src="charts.js"></script>
+</body>
+</html>
