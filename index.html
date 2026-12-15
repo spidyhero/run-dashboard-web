@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Run Coach">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f8ff">
 <title>Run Dashboard · 10K → Half Marathon</title>
 <link rel="icon" href="assets/avatar.webp">
 <style>
@@ -108,7 +116,7 @@ html,body{margin:0;background:#f2f3fb}
 .rd-seg::-webkit-scrollbar{display:none}
 .rd-seg .rd-tab{flex:1 0 auto;border:0;background:transparent;color:var(--color-fg-muted);font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .rd-seg .rd-tab[aria-selected="true"]{background:var(--ink);color:#fff}
-.rd-bnav{display:none;position:sticky;bottom:10px;z-index:8;margin-top:4px;background:var(--color-panel);border-radius:28px;padding:8px 6px;box-shadow:0 12px 30px -10px rgba(40,30,90,.35);justify-content:space-around}
+.rd-bnav{display:none;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:8;margin-top:4px;background:var(--color-panel);border-radius:28px;padding:8px 6px;box-shadow:0 12px 30px -10px rgba(40,30,90,.35);justify-content:space-around}
 .rd-bnav .rd-tab{border:0;background:transparent;font:inherit;font-size:10px;color:var(--color-fg-muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:16px;cursor:pointer;min-width:48px}
 .rd-bnav .rd-tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rd-bnav .rd-tab[aria-selected="true"]{color:var(--lav);font-weight:700}
