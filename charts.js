@@ -160,11 +160,11 @@ dash.draw('pacing', (el) => {
 dash.draw('zones', (el) => {
   if (!RD.ready(el, ['runs'])) return;
   const MAX = RD.MAX_HR;
-  const Z = [['Z1 ฟื้นตัว', 0.5, 0.6, '#cfc8fb'], ['Z2 เบา/ยาว', 0.6, 0.7, '#c9ef3d'], ['Z3 แอโรบิก', 0.7, 0.8, '#a99ef8'], ['Z4 เทรชโฮลด์', 0.8, 0.9, '#ffb48a'], ['Z5 สุด', 0.9, 1.0, '#ff8fb8']];
+  const Z = [['Z1 ฟื้นตัว', 0.6, 0.7, '#cfc8fb'], ['Z2 เบา/ยาว', 0.7, 0.815, '#c9ef3d'], ['Z3 กลาง', 0.815, 0.88, '#a99ef8'], ['Z4 เทรชโฮลด์', 0.88, 0.94, '#ffb48a'], ['Z5 สุด', 0.94, 1.0, '#ff8fb8']];
   const rows = dash.data('runs').data.filter((r) => r.hr_avg != null && Number(r.pace_s) <= 540);
   el.replaceChildren();
   const W = el.clientWidth || 400, H = 230, m = { l: 8, r: 8 };
-  const x = d3.scaleLinear().domain([MAX * 0.5, MAX]).range([m.l, W - m.r]);
+  const x = d3.scaleLinear().domain([MAX * 0.6, MAX]).range([m.l, W - m.r]);
   const s = RD.svg(el, W, H, `แถบโซนหัวใจจาก HR สูงสุด ${MAX} และจุด HR เฉลี่ยของแต่ละการวิ่ง`);
   const barY = 120, bh = 26;
   Z.forEach(([n, a, b, c], i) => {
@@ -174,7 +174,7 @@ dash.draw('zones', (el) => {
     if (W > 380) s.append('text').attr('class', 'rd-lbl mut').attr('text-anchor', 'middle').attr('x', cx).attr('y', barY + bh + 31).text(n.split(' ')[1]);
     s.append('text').attr('class', 'rd-lbl mut').attr('text-anchor', 'middle').attr('x', cx).attr('y', barY + bh + (W > 380 ? 46 : 31)).text(`${Math.round(MAX * a)}–${Math.round(MAX * b)}`);
   });
-  const sim = rows.map((r) => ({ ...r, x: x(Math.max(MAX * 0.5, +r.hr_avg)) }));
+  const sim = rows.map((r) => ({ ...r, x: x(Math.max(MAX * 0.6, +r.hr_avg)) }));
   const bins = d3.group(sim, (r) => Math.round(r.x / 9));
   const tp = RD.tip(el);
   for (const [, arr] of bins) arr.forEach((r, i) => { r.y = barY - 10 - i * 10; });
@@ -295,4 +295,134 @@ dash.draw('goalpick', (sel) => {
   sel.value = goals.some((g) => g.id === prev) || prev === '__new' ? prev : (goals[0] ? goals[0].id : '__new');
   sel.onchange = fill;
   if (!prev && form && !form.contains(document.activeElement)) fill();
+});
+
+// ---- Weekly run analysis ----
+dash.calc('weekana', {
+  inputs: ['runs', 'plan'],
+  title: 'วิเคราะห์การวิ่งรายสัปดาห์',
+  description: 'ต่อสัปดาห์ (จันทร์–อาทิตย์): กม.แยกตามความหนักจาก HR เฉลี่ยของแต่ละครั้ง (เบา ≤140, กลาง 141–151, หนัก >151 จาก HR สูงสุด 172), ค่าเฉลี่ยรอบขา/ความยาวก้าว/เวลาเท้าแตะพื้นของการวิ่งต่อเนื่อง แล้วแปลเป็นคำแนะนำ',
+  fn: (runs, plan) => {
+    const EASY = 140, MID = 151;
+    const monday = (d) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
+    const pf = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    const wk = new Map();
+    for (const r of runs) { if (Number(r.pace_s) > 540) continue; const k = monday(r.date); if (!wk.has(k)) wk.set(k, []); wk.get(k).push(r); }
+    const keys = [...wk.keys()].sort(); const out = []; let prevKm = null;
+    for (const k of keys) {
+      const rs = wk.get(k);
+      const isClass = (r) => String(r.type || '').startsWith('คลาส');
+      const cont = rs.filter((r) => !isClass(r) && r.hr_avg != null);
+      const km = rs.reduce((a, r) => a + Number(r.km), 0);
+      let kmE = 0, kmM = 0, kmH = 0;
+      for (const r of rs) { const h = Number(r.hr_avg); const x = Number(r.km); if (isClass(r) || h > MID) kmH += x; else if (h > EASY) kmM += x; else kmE += x; }
+      const easyShare = km ? kmE / km : 0;
+      const hrE = avg(cont.map((r) => Number(r.hr_avg)));
+      const paceE = avg(cont.map((r) => Number(r.pace_s)));
+      const cad = avg(rs.filter((r) => r.cadence != null).map((r) => Number(r.cadence)));
+      const stride = avg(rs.filter((r) => r.stride_m != null).map((r) => Number(r.stride_m)));
+      const gct = avg(rs.filter((r) => r.gct_ms != null).map((r) => Number(r.gct_ms)));
+      const p = plan.find((x) => x.start === k);
+      const chg = prevKm ? Math.round(((km - prevKm) / prevKm) * 100) : null;
+      // verdicts
+      let vi, vil;
+      if (!cont.length) { vi = 'สัปดาห์นี้มีแต่คลาส/ช่วงเดิน-วิ่ง ยังไม่มีวิ่งเบาต่อเนื่องให้ประเมิน เพิ่มวิ่งเบา HR ≤ 140 อย่างน้อย 1–2 ครั้ง'; vil = 'info'; }
+      else if (easyShare >= 0.7) { vi = 'ความหนักกำลังดี: วิ่งส่วนใหญ่อยู่ในโซนเบา สร้างความอึดได้ดีและเสี่ยงเจ็บน้อย'; vil = 'ok'; }
+      else if (easyShare >= 0.35) { vi = 'ค่อนข้างเร็ว: วิ่งเบาควรได้ ~80% ของระยะ ช่วงวิ่งเบาให้คุม HR ≤ 140 แม้ต้องช้าลงเหลือ 6:40–7:10'; vil = 'warn'; }
+      else { vi = 'วิ่งเร็ว/หนักเกินไป: เกือบทุกครั้งหัวใจเกิน 140 ร่างกายฟื้นไม่ทัน ให้มีอย่างน้อย 2 ครั้ง/สัปดาห์ที่วิ่งช้าจริงๆ (HR ≤ 140)'; vil = 'bad'; }
+      let vv, vvl;
+      if (p && km < Number(p.km_lo) * 0.8) { vv = `ระยะน้อยกว่าแผน (เป้า ${p.km_lo}–${p.km_hi} กม.) เพิ่มวิ่งเบาอีก 1 ครั้ง`; vvl = 'warn'; }
+      else if (p && km > Number(p.km_hi) * 1.15) { vv = `ระยะเกินแผน (เป้า ${p.km_lo}–${p.km_hi} กม.) ระวังล้าสะสม`; vvl = 'warn'; }
+      else if (chg != null && chg > 30) { vv = `ระยะเพิ่มจากสัปดาห์ก่อน ${chg}% มากกว่าที่ควร (≤ 10–15%) สัปดาห์ถัดไปคงระยะไว้ก่อน`; vvl = 'warn'; }
+      else if (rs.length < 3) { vv = `วิ่ง ${rs.length} ครั้ง น้อยกว่าเป้า 3–4 ครั้ง ความสม่ำเสมอสำคัญกว่าระยะยาวครั้งเดียว`; vvl = 'info'; }
+      else { vv = 'ปริมาณและความถี่เหมาะสม'; vvl = 'ok'; }
+      const form = []; let vfl = 'ok';
+      if (cad != null) { if (cad < 158) { form.push(`รอบขาต่ำ (${Math.round(cad)}): ก้าวให้สั้นลงและถี่ขึ้น +5% ลดแรงกระแทกที่สะโพก/ฝ่าเท้า`); vfl = 'warn'; } else if (cad < 165) form.push(`รอบขา ${Math.round(cad)} พอใช้ ลองเพิ่มทีละ 3–5 ก้าว/นาที`); else form.push(`รอบขา ${Math.round(cad)} ดี`); }
+      if (gct != null) { if (gct > 280) { form.push(`เท้าแช่พื้นนาน (${Math.round(gct)} ms): ฝึกสไตรด์ กระโดดเชือก 3×1 นาที และ calf raise ช่วยให้ยกเท้าไวขึ้น`); vfl = 'warn'; } else if (gct > 255) form.push(`เวลาเท้าแตะพื้น ${Math.round(gct)} ms ปกติสำหรับวิ่งเบา`); else form.push(`เวลาเท้าแตะพื้น ${Math.round(gct)} ms เด้งดี`); }
+      if (stride != null && cad != null && stride > 1.05 && cad < 160) { form.push('ก้าวยาวแต่รอบขาต่ำ อาจเป็นการยื่นเท้าไปข้างหน้า ให้ลงเท้าใต้สะโพก'); vfl = 'warn'; }
+      else if (stride != null) form.push(`ความยาวก้าว ${stride.toFixed(2)} ม. ไม่ต้องฝืนก้าวให้ยาวขึ้น ให้ความยาวมาจากแรงส่งสะโพก`);
+      out.push({ week: k, km: Math.round(km * 10) / 10, runs: rs.length, km_easy: Math.round(kmE * 10) / 10, km_mid: Math.round(kmM * 10) / 10, km_hard: Math.round(kmH * 10) / 10,
+        easy_pct: Math.round(easyShare * 100), hr_easy: hrE != null ? Math.round(hrE) : null, pace_easy: paceE != null ? pf(paceE) : null,
+        cadence: cad != null ? Math.round(cad) : null, stride_m: stride != null ? Math.round(stride * 100) / 100 : null, gct_ms: gct != null ? Math.round(gct) : null,
+        change_pct: chg, plan_lo: p ? Number(p.km_lo) : null, plan_hi: p ? Number(p.km_hi) : null,
+        v_int: vi, v_int_lvl: vil, v_vol: vv, v_vol_lvl: vvl, v_form: form.join(' · '), v_form_lvl: vfl });
+      prevKm = km;
+    }
+    return out;
+  },
+});
+
+window.RD.anaWeek = null;
+dash.draw('weekpick', (sel) => {
+  if (!RD.ready(sel, ['weekana'])) return;
+  const rows = [...dash.data('weekana').data].reverse();
+  if (!RD.anaWeek && rows[0]) RD.anaWeek = rows[0].week;
+  sel.replaceChildren(...rows.map((r) => new Option(`สัปดาห์ ${RD.th(r.week)} · ${d3.format('.1f')(r.km)} กม.`, r.week)));
+  sel.value = RD.anaWeek;
+  sel.onchange = () => { RD.anaWeek = sel.value; dash.draw('weekana'); };
+});
+
+dash.draw('weekana', (el) => {
+  if (!RD.ready(el, ['weekana'])) return;
+  const all = dash.data('weekana').data;
+  const r = all.find((x) => x.week === RD.anaWeek) || all[all.length - 1];
+  el.replaceChildren(); if (!r) return;
+  const W = 'week=' + encodeURIComponent(r.week);
+  const mk = (tag, f, txt) => { const e = document.createElement(tag); e.dataset.source = 'weekana'; e.dataset.field = f; e.dataset.where = W; e.textContent = txt; return e; };
+  const stats = document.createElement('div'); stats.className = 'rd-wa-stats';
+  const stat = (label, f, txt) => { const d = document.createElement('div'); const s = document.createElement('small'); s.textContent = label; d.append(s, mk('b', f, txt)); stats.append(d); };
+  stat('ระยะรวม (กม.)', 'km', d3.format('.1f')(r.km)); stat('จำนวนครั้ง', 'runs', String(r.runs)); stat('สัดส่วนวิ่งเบา', 'easy_pct', `${r.easy_pct}%`);
+  if (r.hr_easy != null) stat('HR เฉลี่ยวิ่งต่อเนื่อง', 'hr_easy', String(r.hr_easy));
+  if (r.pace_easy) stat('เพซเฉลี่ยวิ่งต่อเนื่อง', 'pace_easy', r.pace_easy);
+  if (r.cadence != null) stat('รอบขา (spm)', 'cadence', String(r.cadence));
+  if (r.gct_ms != null) stat('เท้าแตะพื้น (ms)', 'gct_ms', String(r.gct_ms));
+  el.append(stats);
+  const COL = { bad: ['#ffe1e1', '#e5484d'], warn: ['#fff3c9', '#b07a00'], info: ['#e7f0ff', '#4b6bff'], ok: ['#eafbd0', '#3f8a00'] };
+  const grid = document.createElement('div'); grid.className = 'rd-advs';
+  for (const [title, f, lvl] of [['ความหนัก (เร็วไป/ช้าไป)', 'v_int', r.v_int_lvl], ['ปริมาณซ้อม', 'v_vol', r.v_vol_lvl], ['ฟอร์มการวิ่ง', 'v_form', r.v_form_lvl]]) {
+    const c = document.createElement('div'); c.className = 'rd-adv'; c.style.background = COL[lvl][0];
+    const t = document.createElement('div'); t.className = 'rd-adv-t'; t.style.color = COL[lvl][1]; t.style.marginTop = '0'; t.textContent = title;
+    const p = mk('p', f, r[f]); c.append(t, p); grid.append(c);
+  }
+  el.append(grid);
+});
+
+dash.draw('zonekm', (el) => {
+  if (!RD.ready(el, ['weekana'])) return;
+  const rows = dash.data('weekana').data.slice(-10);
+  el.replaceChildren(); if (!rows.length) return;
+  const W = el.clientWidth || 600, H = 220, m = { t: 14, r: 6, b: 28, l: 30 };
+  const keys = [['km_easy', '#c6f432', 'เบา ≤140'], ['km_mid', '#ffb35c', 'กลาง 141–151'], ['km_hard', '#ff6fae', 'หนัก/คลาส >151']];
+  const st = d3.stack().keys(keys.map((k) => k[0]))(rows);
+  const x = d3.scaleBand().domain(rows.map((r) => r.week)).range([m.l, W - m.r]).padding(0.3);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.km) * 1.1 || 1]).nice().range([H - m.b, m.t]);
+  const s = RD.svg(el, W, H, 'กราฟแท่งซ้อน กิโลเมตรต่อสัปดาห์ แยกตามความหนัก');
+  RD.grid(s, y, m.l, W - m.r);
+  s.append('g').attr('class', 'rd-ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(0).tickPadding(6));
+  const every = Math.max(1, Math.ceil(rows.length / Math.max(1, Math.floor((W - m.l) / 58))));
+  s.append('g').attr('class', 'rd-ax').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickValues(rows.map((r) => r.week).filter((_, i) => i % every === 0)).tickFormat(RD.th));
+  const tp = RD.tip(el);
+  st.forEach((layer, i) => s.append('g').selectAll('rect').data(layer).join('rect').attr('x', (d) => x(d.data.week)).attr('width', x.bandwidth())
+    .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1]) - 1.5)).attr('rx', 5).style('fill', keys[i][1])
+    .on('pointermove', (ev, d) => tp.show(ev, [`สัปดาห์ ${RD.th(d.data.week)}`, `เบา ${d.data.km_easy} · กลาง ${d.data.km_mid} · หนัก ${d.data.km_hard} กม.`, `วิ่งเบา ${d.data.easy_pct}% (เป้า ~80%)`])).on('pointerleave', () => tp.hide()));
+  if (x.bandwidth() > 22) s.append('g').selectAll('text').data(rows).join('text').attr('class', 'rd-lbl').attr('text-anchor', 'middle').attr('x', (r) => x(r.week) + x.bandwidth() / 2).attr('y', (r) => y(r.km) - 5).text((r) => `${r.easy_pct}%`);
+});
+
+dash.draw('hrguide', (tb) => {
+  const M = RD.MAX_HR;
+  const Z = [['Z1 ฟื้นตัว', 0.6, 0.7, 'วอร์มอัพ คูลดาวน์ วันหลังแข่ง', 'สบายมาก คุยยาวๆ ได้'],
+    ['Z2 วิ่งเบา/ยาว', 0.7, 0.815, '~80% ของการซ้อม: วิ่งเบา วิ่งยาว', 'พูดเป็นประโยคได้ หายใจทางจมูกได้'],
+    ['Z3 กลาง', 0.815, 0.88, 'ช่วงเพซแข่ง 10K–ฮาล์ฟ ใช้ไม่บ่อย', 'พูดได้ทีละวลี'],
+    ['Z4 เทรชโฮลด์', 0.88, 0.94, 'อินเทอร์วัลในคลาส เทมโป้สั้น', 'พูดได้แค่คำสองคำ'],
+    ['Z5 สุด', 0.94, 1.0, 'สปรินต์สั้นๆ ช่วงท้ายแข่ง', 'พูดไม่ได้']];
+  const COL = ['#cfc8fb', '#c6f432', '#a99ef8', '#ffb35c', '#ff8fb8'];
+  tb.replaceChildren(...Z.map(([n, a, b, use, feel], i) => {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td'); const dot = document.createElement('i'); dot.style.cssText = `display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${COL[i]}`; td0.append(dot, n);
+    const td1 = document.createElement('td'); td1.className = 'n'; td1.textContent = `${Math.round(M * a)}–${Math.round(M * b)}`;
+    const td2 = document.createElement('td'); td2.textContent = use; td2.style.whiteSpace = 'normal';
+    const td3 = document.createElement('td'); td3.textContent = feel; td3.style.whiteSpace = 'normal';
+    tr.append(td0, td1, td2, td3); return tr;
+  }));
 });

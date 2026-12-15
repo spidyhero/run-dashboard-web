@@ -128,8 +128,12 @@ dash.calc('goal_pace', {
     document.querySelectorAll('.rd-sec').forEach((s) => { s.hidden = s.id !== id; });
     dash.setLink(id);
   };
-  tabs.forEach((b) => b.addEventListener('click', () => open(b.dataset.tab)));
-  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { open(b.dataset.go); document.querySelectorAll('.rd').forEach((r) => r.scrollIntoView({ behavior: 'smooth', block: 'start' })); }));
+  const jump = (id) => requestAnimationFrame(() => {
+    const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    document.querySelectorAll('.rd-sec').forEach((s) => { if (s.id === id) s.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }); });
+  });
+  tabs.forEach((b) => b.addEventListener('click', () => { open(b.dataset.tab); jump(b.dataset.tab); }));
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { open(b.dataset.go); jump(b.dataset.go); }));
   const h = (location.hash || '').slice(1);
   if (tabs.some((b) => b.dataset.tab === h)) open(h);
 

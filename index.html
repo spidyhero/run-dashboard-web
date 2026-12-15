@@ -91,6 +91,10 @@ html,body{margin:0;background:#f2f3fb}
 .rd-td-alert{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff3c9;color:#8a5a00;font-size:12.5px;font-weight:600}
 .rd-td-fuel{margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--soft);font-size:12.5px;line-height:1.5}
 @container (max-width:420px){.rd-td-coach{width:64px;align-self:flex-start}}
+.rd-wa-stats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.rd-wa-stats>div{background:#fff;border-radius:16px;padding:10px 12px}
+.rd-wa-stats small{display:block;font-size:11px;color:var(--color-fg-muted)}
+.rd-wa-stats b{font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 /* top bar */
 .rd-top{display:flex;align-items:center;gap:12px}
 .rd-avatar{width:54px;height:54px;border-radius:50%;background:var(--lavcard);display:grid;place-items:center;flex:0 0 auto;overflow:hidden}
@@ -112,7 +116,7 @@ html,body{margin:0;background:#f2f3fb}
 .rd-bnav .rd-tab[aria-selected="true"] .rd-bi svg{transform:rotate(-45deg)}
 .rd-bi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;transition:transform .25s}
 @container (max-width:640px){.rd-seg{display:none}.rd-bnav{display:flex}}
-.rd-sec{display:flex;flex-direction:column;gap:16px}
+.rd-sec{display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px}
 .rd-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .rd-g2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @container (min-width:760px){.rd-g2{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -396,7 +400,7 @@ html,body{margin:0;background:#f2f3fb}
       </div>
       <div class="rd-card" id="zones-card" data-embeddable>
         <h2>โซนหัวใจ (ชั่วคราว)</h2>
-        <p class="rd-sub">ตั้งจาก HR สูงสุดที่เห็นจริง · จุด = HR เฉลี่ยของแต่ละการวิ่ง</p>
+        <p class="rd-sub">ตั้งจาก HR สูงสุดที่เห็นจริง 172 · จุด = HR เฉลี่ยของแต่ละการวิ่ง</p>
       <details class="rd-info"><summary>คืออะไร?</summary><p>โซนหัวใจแบ่งตาม % ของชีพจรสูงสุด Z2 = วิ่งเบา สร้างฐานความอึด ควรเป็น ~80% ของการซ้อม Z4–Z5 = หนัก ใช้แค่ในคลาสหรือช่วงสั้นๆ</p></details>
         <div class="rd-chart dash-skeleton" data-draw="zones" data-source="runs"></div>
       </div>
@@ -460,6 +464,25 @@ html,body{margin:0;background:#f2f3fb}
       <div class="rd-coach"><img src="assets/coach-wave.webp" alt="โค้ชมิ้นท์ โบกมือ"><div><div class="rd-bubble" style="background:#fff"><b>สวัสดีครับ ผมโค้ชมิ้นท์</b><br>ผมอ่านตัวเลขจากนาฬิกาและเช็กอินของคุณ แล้วสรุปเป็นคำแนะนำด้านซ้อม การฟื้นตัว และอาหาร เป้าเราคือจบฮาล์ฟแบบสบายและไม่เจ็บครับ</div></div></div>
     </div>
 
+    <div class="rd-card" id="weekana-card" data-embeddable>
+      <div class="rd-head"><div><h2>วิเคราะห์รายสัปดาห์</h2><p class="rd-sub">โค้ชมิ้นท์อ่านการวิ่งทั้งสัปดาห์ แล้วบอกว่าเร็วไป/ช้าไป ปริมาณพอไหม และฟอร์มควรปรับตรงไหน</p></div>
+        <div class="rd-form" style="min-width:190px"><label>เลือกสัปดาห์<select class="dash-select" data-draw="weekpick" aria-label="เลือกสัปดาห์" data-source="weekana"></select></label></div></div>
+      <details class="rd-info"><summary>คืออะไร?</summary><p>แต่ละครั้งที่วิ่งถูกจัดกลุ่มตาม HR เฉลี่ย: เบา ≤140, กลาง 141–151, หนัก >151 (คลาสนับเป็นหนัก) นักวิ่งระยะไกลควรวิ่งเบา ~80% ของระยะ ส่วนฟอร์มดูจากรอบขา (ก้าว/นาที) เวลาเท้าแตะพื้น (มิลลิวินาที ยิ่งน้อยยิ่งเด้ง) และความยาวก้าว</p></details>
+      <div class="dash-skeleton" style="min-height:160px;margin-top:10px" data-draw="weekana" data-source="weekana"></div>
+    </div>
+
+    <div class="rd-card" id="zonekm-card" data-embeddable>
+      <h2>สัดส่วนความหนักรายสัปดาห์</h2>
+      <p class="rd-sub">กม.ต่อสัปดาห์ แยกเป็นเบา/กลาง/หนัก · ตัวเลขบนแท่ง = % วิ่งเบา (เป้า ~80%)</p>
+      <div class="rd-legend"><span><i class="rd-sw" style="background:#c6f432"></i>เบา ≤140</span><span><i class="rd-sw" style="background:#ffb35c"></i>กลาง 141–151</span><span><i class="rd-sw" style="background:#ff6fae"></i>หนัก/คลาส >151</span></div>
+      <div class="rd-chart dash-skeleton" data-draw="zonekm" data-source="weekana"></div>
+    </div>
+
+    <div class="rd-card" id="hrguide-card" data-embeddable>
+      <h2>ความเร็วหัวใจที่เหมาะสม</h2>
+      <p class="rd-sub">โซนจาก HR สูงสุดที่วัดได้จริง 172 · ใช้คู่กับความรู้สึก เพราะ HR จากข้อมือคลาดเคลื่อนได้</p>
+      <div class="rd-tw"><table class="rd-table"><thead><tr><th>โซน</th><th class="n">bpm</th><th>ใช้ตอนไหน</th><th>ความรู้สึก</th></tr></thead><tbody data-draw="hrguide"></tbody></table></div>
+    </div>
     <div class="rd-card" id="coach-all" data-embeddable>
       <h2>คำแนะนำจากข้อมูลล่าสุด</h2>
       <p class="rd-sub">เรียงจากเรื่องที่ควรใส่ใจก่อน · อัปเดตเองเมื่อมีข้อมูลใหม่</p>
