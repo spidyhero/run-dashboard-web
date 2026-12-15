@@ -140,7 +140,7 @@ dash.draw('pacing', (el) => {
   el.replaceChildren();
   const W = el.clientWidth || 400, H = 260, m = { t: 22, r: 10, b: 28, l: 40 };
   const x = d3.scaleBand().domain(rows.map((r) => r.km)).range([m.l, W - m.r]).padding(0.3);
-  const y = d3.scaleLinear().domain([405, 350]).range([H - m.b, m.t]);
+  const y = d3.scaleLinear().domain([405, 340]).range([H - m.b, m.t]);
   const s = RD.svg(el, W, H, 'แผนเพซรายกิโลสำหรับ 10K');
   RD.grid(s, y, m.l, W - m.r);
   s.append('g').attr('class', 'rd-ax').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(RD.pace).tickSize(0).tickPadding(6)).call((g) => g.select('.domain').remove());

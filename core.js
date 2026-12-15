@@ -46,7 +46,7 @@ window.RD = (() => {
     return s;
   };
   const hms = (tgt) => { tgt = Number(tgt); const h = Math.floor(tgt / 60), m = Math.floor(tgt % 60), s = Math.round((tgt % 1) * 60); return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; };
-  return { hms, P, th, pace, today, daysTo, isoToday, ready, tip, svg, grid, curWeek, C, ring, MAX_HR: 169 };
+  return { hms, P, th, pace, today, daysTo, isoToday, ready, tip, svg, grid, curWeek, C, ring, MAX_HR: 172 };
 })();
 
 dash.calc('weekly', {
