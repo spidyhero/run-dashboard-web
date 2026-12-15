@@ -468,3 +468,58 @@ dash.draw('coach', (el) => {
     c.append(top, t, v, p); el.append(c);
   }
 });
+
+// ---- Today card: what to do today ----
+dash.calc('today', {
+  inputs: ['plan', 'goals', 'checkins'],
+  title: 'วันนี้ควรทำอะไร',
+  description: 'เลือกงานของวันนี้จากตารางซ้อม (อ./พฤ./ส./อา. = วิ่ง, จ./พ. = เวท, ศ. = พัก) แทนด้วยวันแข่งถ้าตรงกัน และเตือนถ้าเช็กอินอาการล่าสุดเป็นเหลือง/แดง',
+  fn: (plan, goals, checkins) => {
+    const n = new Date(); const t = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+    const iso = (d) => d.toISOString().slice(0, 10); const today = iso(t);
+    const tmr = new Date(t); tmr.setUTCDate(t.getUTCDate() + 1);
+    const dow = (t.getUTCDay() + 6) % 7; // 0 = Monday
+    const DAY = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+    const wk = plan.find((p) => p.start <= today && today <= p.end) || plan.find((p) => p.start > today) || plan[plan.length - 1] || {};
+    const race = goals.find((g) => g.date === today);
+    const raceTmr = goals.find((g) => g.date === iso(tmr));
+    let kind = 'rest', title = 'พักฟื้น', detail = 'เดินเบาๆ 20–30 นาที ยืดสะโพกและน่อง', fuel = 'โปรตีนกระจาย 3–4 มื้อ ดื่มน้ำให้พอ';
+    const run = { 1: wk.tue, 3: wk.thu, 5: wk.sat, 6: wk.sun }[dow];
+    if (race) { kind = 'race'; title = `วันแข่ง: ${race.name}`; detail = 'วอร์ม 10 นาที ออกช้า 2 กม.แรก แล้วถือเพซตามแผน เร่งเฉพาะช่วงท้ายถ้ายังสบาย'; fuel = 'มื้อเช้า 2–3 ชม.ก่อนออกตัว: กล้วย + ขนมปัง + น้ำ ไม่ลองอาหารใหม่'; }
+    else if (raceTmr) { kind = 'rest'; title = 'พัก เตรียมแข่งพรุ่งนี้'; detail = `พรุ่งนี้ ${raceTmr.name} · เดินเบาหรือวิ่งเขย่าขา 10 นาที เตรียมชุด เบอร์วิ่ง รองเท้า นอนเร็ว`; fuel = 'มื้อเย็นเพิ่มข้าว/เส้น ½–1 ทัพพี งดแอลกอฮอล์และอาหารเผ็ดจัด'; }
+    else if (run && !/^(–|-|พัก)/.test(String(run).trim())) {
+      kind = /ยาว|แข่ง|10K|21/.test(run) ? 'long' : 'run'; title = run;
+      detail = dow === 1 ? 'คลาสวิ่ง 17:30 · ออกแรงตามโค้ช ช่วงเบาให้คุม HR ≤ 140' : kind === 'long' ? 'เพซช้าที่ยังพูดเป็นประโยคได้ เดินพัก 1 นาทีทุก 15–20 นาทีได้' : 'วิ่งเบา HR ≤ 140 · ตามด้วยสไตรด์ถ้าแผนกำหนด';
+      fuel = kind === 'long' ? 'คืนก่อนเพิ่มคาร์บ · วิ่งเกิน 60 นาทีจิบน้ำ/เกลือแร่ · หลังวิ่งคาร์บ + โปรตีน' : 'กินกล้วยหรือขนมปัง 1 แผ่น 1–2 ชม.ก่อนวิ่ง · หลังวิ่งดื่มน้ำ + โปรตีน';
+    } else if (dow === 0) { kind = 'strength'; title = 'เวทช่วงบน'; detail = `อก แขน ไหล่ ท้อง · ${wk.strength || ''}`; fuel = 'โปรตีน ~20 ก. หลังเวท (นม/ไข่/อกไก่)'; }
+    else if (dow === 2) { kind = 'strength'; title = 'เวทช่วงล่าง + สะโพก 20–25 นาที'; detail = 'glute bridge, single-leg RDL, side plank, calf raise ช้าๆ · ' + (wk.strength || ''); fuel = 'โปรตีน ~20 ก. หลังเวท'; }
+    else if (dow === 4) { kind = 'rest'; title = 'พัก หรือวิ่งเขย่าขา 10–15 นาที'; detail = 'ร่างกายแข็งแรงขึ้นตอนพัก ยืดเหยียด 10 นาที'; }
+    const last = [...checkins].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    let alert = '';
+    if (last && (t - new Date(last.date + 'T00:00:00Z')) / 864e5 <= 3) {
+      const p = Math.max(Number(last.foot) || 0, Number(last.hip) || 0);
+      if (p >= 5) alert = 'อาการเจ็บระดับแดง: งดวิ่ง ปรึกษานักกายภาพ/แพทย์';
+      else if (p >= 3) alert = 'อาการเจ็บระดับเหลือง: ลดระยะ 30–40% งดสไตรด์/เนิน';
+    }
+    return [{ date: today, day: DAY[dow], phase: wk.phase || '', kind, title, detail, fuel, alert }];
+  },
+});
+
+dash.draw('today', (el) => {
+  if (!RD.ready(el, ['today'])) return;
+  const r = dash.data('today').data[0];
+  const COL = { race: ['#ff6fae', '#fff'], long: ['#6c5cff', '#fff'], run: ['#c6f432', '#16151d'], strength: ['#ffb35c', '#16151d'], rest: ['#3cc8ff', '#16151d'] };
+  const LBL = { race: 'วันแข่ง', long: 'วิ่งยาว/แข่ง', run: 'วันวิ่ง', strength: 'วันเวท', rest: 'วันพัก' };
+  const [bg, fg] = COL[r.kind] || COL.rest;
+  el.replaceChildren();
+  const top = document.createElement('div'); top.className = 'rd-td-top';
+  const d = document.createElement('span'); d.className = 'rd-pill'; d.textContent = `วัน${r.day} · ${RD.th(r.date)}`;
+  const k = document.createElement('span'); k.className = 'rd-pill'; k.style.background = bg; k.style.color = fg; k.textContent = LBL[r.kind];
+  top.append(d, k);
+  if (r.phase) { const ph = document.createElement('span'); ph.className = 'rd-pill lime'; ph.textContent = r.phase; top.append(ph); }
+  const t = document.createElement('div'); t.className = 'rd-td-title'; t.dataset.source = 'today'; t.dataset.field = 'title'; t.dataset.row = '0'; t.textContent = r.title;
+  const p = document.createElement('p'); p.className = 'rd-td-detail'; p.textContent = r.detail;
+  el.append(top, t, p);
+  if (r.alert) { const a = document.createElement('div'); a.className = 'rd-td-alert'; a.textContent = '⚠ ' + r.alert; el.append(a); }
+  const f = document.createElement('div'); f.className = 'rd-td-fuel'; const fb = document.createElement('b'); fb.textContent = 'กินอะไร: '; f.append(fb, r.fuel); el.append(f);
+});
